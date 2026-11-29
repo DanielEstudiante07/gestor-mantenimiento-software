@@ -10,6 +10,7 @@ from datetime import datetime
 
 CATEGORIAS_VALIDAS = ("Correctivo", "Adaptativo", "Perfectivo", "Preventivo")
 PRIORIDADES_VALIDAS = ("Alta", "Media", "Baja")
+ESTADOS_VALIDOS = ("Abierto", "En Progreso", "Cerrado")
 
 class GestorMantenimiento:
     def __init__(self, archivo_datos="tickets.json"):
@@ -58,15 +59,28 @@ class GestorMantenimiento:
         return self.tickets
 
     def filtrar_por_categoria(self, categoria):
-            return [
-                t for t in self.tickets if t["categoria"].lower() == categoria.strip().lower()
-            ]
+        return [
+            t for t in self.tickets if t["categoria"].lower() == categoria.strip().lower()
+        ]
 
+    def actualizar_estado(self, ticket_id, nuevo_estado):
+        estado_norm = nuevo_estado.strip().title()
+        if estado_norm not in ESTADOS_VALIDOS:
+            raise ValueError(f"Estado inválido. Use: {', '.join(ESTADOS_VALIDOS)}")
+        for t in self.tickets:
+            if t["id"] == ticket_id:
+                t["estado"] = estado_norm
+                t["fecha_actualizacion"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                self._guardar_datos()
+                return t
+        raise LookupError(f"No existe un ticket con ID #{ticket_id}.")
+    
 def mostrar_menu():
     print("\n=== GESTOR DE MANTENIMIENTO DE SOFTWARE (v1.1.0) ===")
     print("1. Registrar nueva solicitud de mantenimiento")
     print("2. Listar todas las solicitudes")
     print("3. Filtrar solicitudes por categoría")
+    print("4. Actualizar estado de una solicitud")
     print("0. Salir")
 
 
@@ -105,6 +119,15 @@ def main():
             else:
                 for t in filtrados:
                     print(f"#{t['id']} | {t['titulo']} | Prioridad: {t['prioridad']} | Estado: {t['estado']}")
+
+        elif opcion == "4":
+            try:
+                tid = int(input("ID del ticket a actualizar: ").strip())
+                nuevo_est = input("Nuevo estado (Abierto / En Progreso / Cerrado): ").strip()
+                actualizado = gestor.actualizar_estado(tid, nuevo_est)
+                print(f"[OK] Ticket #{tid} actualizado a '{actualizado['estado']}'.")
+            except (ValueError, LookupError) as e:
+                print(f"[ERROR] {e}")
 
         elif opcion == "0":
             print("Saliendo del sistema...")

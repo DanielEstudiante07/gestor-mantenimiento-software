@@ -38,6 +38,12 @@ class TestGestorMantenimiento(unittest.TestCase):
             self.gestor.crear_ticket("", "Sin titulo", "Correctivo", "Alta")
         with self.assertRaises(ValueError):
             self.gestor.crear_ticket("Titulo", "Desc", "Inventada", "Alta")
+
+    def test_actualizar_estado_ticket(self):
+        t = self.gestor.crear_ticket("Migrar BD", "PostgreSQL 16", "Adaptativo", "Alta")
+        actualizado = self.gestor.actualizar_estado(t["id"], "Cerrado")
+        self.assertEqual(actualizado["estado"], "Cerrado")
+        self.assertIsNotNone(actualizado["fecha_actualizacion"])
             
 if __name__ == "__main__":
     unittest.main()
