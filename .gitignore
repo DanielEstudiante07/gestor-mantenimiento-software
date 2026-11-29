@@ -1,0 +1,13 @@
+# Archivos compilados de Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Entornos virtuales y configuración local
+venv/
+.env
+.vscode/
+
+# Archivos de datos locales y logs de prueba
+*.log
+datos_prueba.json
