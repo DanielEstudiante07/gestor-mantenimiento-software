@@ -74,13 +74,27 @@ class GestorMantenimiento:
                 self._guardar_datos()
                 return t
         raise LookupError(f"No existe un ticket con ID #{ticket_id}.")
-    
+
+    def generar_metricas(self):
+        total = len(self.tickets)
+        por_categoria = {cat: 0 for cat in CATEGORIAS_VALIDAS}
+        por_estado = {est: 0 for est in ESTADOS_VALIDOS}
+        for t in self.tickets:
+            por_categoria[t["categoria"]] = por_categoria.get(t["categoria"], 0) + 1
+            por_estado[t["estado"]] = por_estado.get(t["estado"], 0) + 1
+        return {
+            "total": total,
+            "por_categoria": por_categoria,
+            "por_estado": por_estado,
+        }
+        
 def mostrar_menu():
     print("\n=== GESTOR DE MANTENIMIENTO DE SOFTWARE (v1.1.0) ===")
     print("1. Registrar nueva solicitud de mantenimiento")
     print("2. Listar todas las solicitudes")
     print("3. Filtrar solicitudes por categoría")
     print("4. Actualizar estado de una solicitud")
+    print("5. Generar reporte de métricas de mantenimiento")
     print("0. Salir")
 
 
@@ -128,6 +142,15 @@ def main():
                 print(f"[OK] Ticket #{tid} actualizado a '{actualizado['estado']}'.")
             except (ValueError, LookupError) as e:
                 print(f"[ERROR] {e}")
+
+        elif opcion == "5":
+            metricas = gestor.generar_metricas()
+            total = metricas["total"]
+            print(f"\n--- MÉTRICAS DE MANTENIMIENTO (Total: {total}) ---")
+            for cat, cant in metricas["por_categoria"].items():
+                pct = (cant / total * 100) if total > 0 else 0
+                print(f"  * {cat}: {cant} ({pct:.1f}%)")
+            print("Estados:", metricas["por_estado"])
 
         elif opcion == "0":
             print("Saliendo del sistema...")

@@ -44,6 +44,14 @@ class TestGestorMantenimiento(unittest.TestCase):
         actualizado = self.gestor.actualizar_estado(t["id"], "Cerrado")
         self.assertEqual(actualizado["estado"], "Cerrado")
         self.assertIsNotNone(actualizado["fecha_actualizacion"])
+
+    def test_generar_metricas(self):
+        self.gestor.crear_ticket("Fix 1", "Desc", "Correctivo", "Alta")
+        self.gestor.crear_ticket("Mejora 1", "Desc", "Perfectivo", "Baja")
+        metricas = self.gestor.generar_metricas()
+        self.assertEqual(metricas["total"], 2)
+        self.assertEqual(metricas["por_categoria"]["Correctivo"], 1)
+        self.assertEqual(metricas["por_categoria"]["Perfectivo"], 1)
             
 if __name__ == "__main__":
     unittest.main()
