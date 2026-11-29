@@ -26,6 +26,13 @@ class TestGestorMantenimiento(unittest.TestCase):
         nuevo_gestor = GestorMantenimiento(archivo_datos=self.archivo_test)
         self.assertEqual(len(nuevo_gestor.listar_tickets()), 1)
 
+    def test_filtrar_por_categoria(self):
+        self.gestor.crear_ticket("Bug API", "Error 500", "Correctivo", "Alta")
+        self.gestor.crear_ticket("Nuevo reporte", "Exportar CSV", "Perfectivo", "Media")
+        correctivos = self.gestor.filtrar_por_categoria("correctivo")
+        self.assertEqual(len(correctivos), 1)
+        self.assertEqual(correctivos[0]["titulo"], "Bug API")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -44,11 +44,16 @@ class GestorMantenimiento:
     def listar_tickets(self):
         return self.tickets
 
+    def filtrar_por_categoria(self, categoria):
+            return [
+                t for t in self.tickets if t["categoria"].lower() == categoria.strip().lower()
+            ]
 
 def mostrar_menu():
     print("\n=== GESTOR DE MANTENIMIENTO DE SOFTWARE (v1.1.0) ===")
     print("1. Registrar nueva solicitud de mantenimiento")
     print("2. Listar todas las solicitudes")
+    print("3. Filtrar solicitudes por categoría")
     print("0. Salir")
 
 
@@ -78,6 +83,15 @@ def main():
                         f"#{t['id']} | [{t['categoria']}] {t['titulo']} "
                         f"| Prioridad: {t['prioridad']} | Estado: {t['estado']}"
                     )
+
+        elif opcion == "3":
+            cat = input("Ingrese categoría a filtrar: ").strip()
+            filtrados = gestor.filtrar_por_categoria(cat)
+            if not filtrados:
+                print(f"No se encontraron tickets en la categoría '{cat}'.")
+            else:
+                for t in filtrados:
+                    print(f"#{t['id']} | {t['titulo']} | Prioridad: {t['prioridad']} | Estado: {t['estado']}")
 
         elif opcion == "0":
             print("Saliendo del sistema...")
