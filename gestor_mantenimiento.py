@@ -8,6 +8,8 @@ import json
 import os
 from datetime import datetime
 
+CATEGORIAS_VALIDAS = ("Correctivo", "Adaptativo", "Perfectivo", "Preventivo")
+PRIORIDADES_VALIDAS = ("Alta", "Media", "Baja")
 
 class GestorMantenimiento:
     def __init__(self, archivo_datos="tickets.json"):
@@ -26,12 +28,23 @@ class GestorMantenimiento:
             json.dump(self.tickets, f, indent=4, ensure_ascii=False)
 
     def crear_ticket(self, titulo, descripcion, categoria, prioridad):
+        if not titulo or not titulo.strip():
+            raise ValueError("El título del ticket no puede estar vacío.")
+        if not descripcion or not descripcion.strip():
+            raise ValueError("La descripción del ticket no puede estar vacía.")
+        cat_norm = categoria.strip().capitalize()
+        prio_norm = prioridad.strip().capitalize()
+        if cat_norm not in CATEGORIAS_VALIDAS:
+            raise ValueError(f"Categoría inválida. Use: {', '.join(CATEGORIAS_VALIDAS)}")
+        if prio_norm not in PRIORIDADES_VALIDAS:
+            raise ValueError(f"Prioridad inválida. Use: {', '.join(PRIORIDADES_VALIDAS)}")
+        
         ticket = {
             "id": self.contador_id,
-            "titulo": titulo,
-            "descripcion": descripcion,
-            "categoria": categoria,
-            "prioridad": prioridad,
+            "titulo": titulo.strip(),
+            "descripcion": descripcion.strip(),
+            "categoria": cat_norm,
+            "prioridad": prio_norm,
             "estado": "Abierto",
             "fecha_creacion": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
             "fecha_actualizacion": None,

@@ -33,6 +33,11 @@ class TestGestorMantenimiento(unittest.TestCase):
         self.assertEqual(len(correctivos), 1)
         self.assertEqual(correctivos[0]["titulo"], "Bug API")
 
-
+    def test_validacion_entradas_invalidas(self):
+        with self.assertRaises(ValueError):
+            self.gestor.crear_ticket("", "Sin titulo", "Correctivo", "Alta")
+        with self.assertRaises(ValueError):
+            self.gestor.crear_ticket("Titulo", "Desc", "Inventada", "Alta")
+            
 if __name__ == "__main__":
     unittest.main()
