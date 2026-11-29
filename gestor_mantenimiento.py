@@ -4,13 +4,26 @@ Autor: Daniel Sandoval Cisneros
 Curso: Mantenimiento de Software - Corporación Universitaria Iberoamericana
 """
 
+import json
+import os
 from datetime import datetime
 
 
 class GestorMantenimiento:
-    def __init__(self):
-        self.tickets = []
-        self.contador_id = 1
+    def __init__(self, archivo_datos="tickets.json"):
+        self.archivo_datos = archivo_datos
+        self.tickets = self._cargar_datos()
+        self.contador_id = max([t["id"] for t in self.tickets], default=0) + 1
+
+    def _cargar_datos(self):
+        if os.path.exists(self.archivo_datos):
+            with open(self.archivo_datos, "r", encoding="utf-8") as f:
+                return json.load(f)
+        return []
+
+    def _guardar_datos(self):
+        with open(self.archivo_datos, "w", encoding="utf-8") as f:
+            json.dump(self.tickets, f, indent=4, ensure_ascii=False)
 
     def crear_ticket(self, titulo, descripcion, categoria, prioridad):
         ticket = {
@@ -25,6 +38,7 @@ class GestorMantenimiento:
         }
         self.tickets.append(ticket)
         self.contador_id += 1
+        self._guardar_datos()
         return ticket
 
     def listar_tickets(self):
@@ -32,7 +46,7 @@ class GestorMantenimiento:
 
 
 def mostrar_menu():
-    print("\n=== GESTOR DE MANTENIMIENTO DE SOFTWARE (v1.0.0) ===")
+    print("\n=== GESTOR DE MANTENIMIENTO DE SOFTWARE (v1.1.0) ===")
     print("1. Registrar nueva solicitud de mantenimiento")
     print("2. Listar todas las solicitudes")
     print("0. Salir")
@@ -52,7 +66,7 @@ def main():
             ).strip()
             prioridad = input("Prioridad (Alta / Media / Baja): ").strip()
             nuevo = gestor.crear_ticket(titulo, descripcion, categoria, prioridad)
-            print(f"[OK] Ticket #{nuevo['id']} registrado correctamente.")
+            print(f"[OK] Ticket #{nuevo['id']} registrado y guardado en JSON.")
 
         elif opcion == "2":
             tickets = gestor.listar_tickets()

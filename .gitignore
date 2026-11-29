@@ -11,3 +11,4 @@ venv/
 # Archivos de datos locales y logs de prueba
 *.log
 datos_prueba.json
+tickets.json
