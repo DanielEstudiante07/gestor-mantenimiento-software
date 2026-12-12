@@ -12,3 +12,6 @@ venv/
 *.log
 datos_prueba.json
 tickets.json
+
+*.db
+archive/

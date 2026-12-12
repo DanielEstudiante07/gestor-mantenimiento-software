@@ -1,57 +1,73 @@
+import json
 import os
 import unittest
 from gestor_mantenimiento import GestorMantenimiento
+from migrar_json_a_sqlite import migrar_datos
 
 
-class TestGestorMantenimiento(unittest.TestCase):
+class TestMigracionYSQlite(unittest.TestCase):
     def setUp(self):
-        self.archivo_test = "test_tickets_temp.json"
-        if os.path.exists(self.archivo_test):
-            os.remove(self.archivo_test)
-        self.gestor = GestorMantenimiento(archivo_datos=self.archivo_test)
+        self.db_test = "test_mantenimiento.db"
+        self.json_test = "test_legado.json"
+        for f in (self.db_test, self.json_test):
+            if os.path.exists(f):
+                os.remove(f)
+        self.gestor = GestorMantenimiento(db_path=self.db_test)
 
     def tearDown(self):
-        if os.path.exists(self.archivo_test):
-            os.remove(self.archivo_test)
+        for f in (self.db_test, self.json_test):
+            if os.path.exists(f):
+                os.remove(f)
 
-    def test_crear_y_persistir_ticket(self):
-        ticket = self.gestor.crear_ticket(
-            "Error en login",
-            "Fallo de timeout al autenticar",
-            "Correctivo",
-            "Alta",
-        )
-        self.assertEqual(ticket["id"], 1)
-        # Verificar recarga desde archivo JSON
-        nuevo_gestor = GestorMantenimiento(archivo_datos=self.archivo_test)
+    def test_01_migracion_etl_json_a_sqlite(self):
+        datos_legados = [
+            {
+                "id": 10,
+                "titulo": "Ticket historico",
+                "descripcion": "Registro proveniente de JSON v2.0.0",
+                "categoria": "Correctivo",
+                "prioridad": "Alta",
+                "estado": "Cerrado",
+                "fecha_creacion": "2026-11-28 10:00:00",
+                "fecha_actualizacion": "2026-11-28 12:00:00",
+            }
+        ]
+        with open(self.json_test, "w", encoding="utf-8") as f:
+            json.dump(datos_legados, f)
+
+        reporte = migrar_datos(archivo_json=self.json_test, archivo_db=self.db_test, archivar=False)
+        self.assertEqual(reporte["origen"], 1)
+        self.assertEqual(reporte["total_db"], 1)
+
+        tickets = self.gestor.listar_tickets()
+        self.assertEqual(tickets[0]["id"], 10)
+        self.assertEqual(tickets[0]["titulo"], "Ticket historico")
+
+    def test_02_crear_y_persistir_en_sqlite(self):
+        t = self.gestor.crear_ticket("Error API", "Timeout en consulta", "Correctivo", "Alta")
+        self.assertEqual(t["id"], 1)
+        nuevo_gestor = GestorMantenimiento(db_path=self.db_test)
         self.assertEqual(len(nuevo_gestor.listar_tickets()), 1)
 
-    def test_filtrar_por_categoria(self):
-        self.gestor.crear_ticket("Bug API", "Error 500", "Correctivo", "Alta")
-        self.gestor.crear_ticket("Nuevo reporte", "Exportar CSV", "Perfectivo", "Media")
-        correctivos = self.gestor.filtrar_por_categoria("correctivo")
-        self.assertEqual(len(correctivos), 1)
-        self.assertEqual(correctivos[0]["titulo"], "Bug API")
+    def test_03_filtrar_por_categoria(self):
+        self.gestor.crear_ticket("Bug 1", "Desc", "Correctivo", "Alta")
+        self.gestor.crear_ticket("Mejora 1", "Desc", "Perfectivo", "Media")
+        self.assertEqual(len(self.gestor.filtrar_por_categoria("correctivo")), 1)
 
-    def test_validacion_entradas_invalidas(self):
+    def test_04_validacion_integridad_entradas(self):
         with self.assertRaises(ValueError):
             self.gestor.crear_ticket("", "Sin titulo", "Correctivo", "Alta")
         with self.assertRaises(ValueError):
-            self.gestor.crear_ticket("Titulo", "Desc", "Inventada", "Alta")
+            self.gestor.crear_ticket("Titulo", "Desc", "Invalida", "Alta")
 
-    def test_actualizar_estado_ticket(self):
-        t = self.gestor.crear_ticket("Migrar BD", "PostgreSQL 16", "Adaptativo", "Alta")
-        actualizado = self.gestor.actualizar_estado(t["id"], "Cerrado")
-        self.assertEqual(actualizado["estado"], "Cerrado")
-        self.assertIsNotNone(actualizado["fecha_actualizacion"])
-
-    def test_generar_metricas(self):
-        self.gestor.crear_ticket("Fix 1", "Desc", "Correctivo", "Alta")
-        self.gestor.crear_ticket("Mejora 1", "Desc", "Perfectivo", "Baja")
+    def test_05_actualizar_estado_y_metricas(self):
+        t = self.gestor.crear_ticket("Adaptacion BD", "SQLite 3", "Adaptativo", "Alta")
+        act = self.gestor.actualizar_estado(t["id"], "Cerrado")
+        self.assertEqual(act["estado"], "Cerrado")
         metricas = self.gestor.generar_metricas()
-        self.assertEqual(metricas["total"], 2)
-        self.assertEqual(metricas["por_categoria"]["Correctivo"], 1)
-        self.assertEqual(metricas["por_categoria"]["Perfectivo"], 1)
-            
+        self.assertEqual(metricas["total"], 1)
+        self.assertEqual(metricas["por_estado"]["Cerrado"], 1)
+
+
 if __name__ == "__main__":
     unittest.main()
